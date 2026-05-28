@@ -28,6 +28,71 @@ import {
   newRequestId,
   PORT_NAME,
 } from '../shared/messages';
+import {
+  fetchTranscript,
+  getTranscriptUpTo,
+  formatForPrompt,
+  NoTranscriptError,
+} from '../transcript/index.js';
+import type {
+  TranscriptSegment,
+  NoTranscriptPayload,
+} from '../transcript/index.js';
+import {
+  GeminiClient,
+  buildAnswerPrompt,
+  buildSuggestedQuestionsPrompt,
+  buildQuizPrompt,
+} from '../llm/index.js';
+
+// Single LLM client per service worker — its in-memory cache map survives
+// across messages until the worker is evicted.
+const llm = new GeminiClient();
+
+/**
+ * Run an LLM stream and forward chunks to the responder. Always ends with
+ * `respond.done()`. On error, emits `respond.error(...)` then `done()`.
+ */
+async function streamToResponder(
+  iter: AsyncIterable<string>,
+  respond: StreamResponder,
+): Promise<void> {
+  try {
+    for await (const delta of iter) {
+      respond.chunk(delta);
+    }
+  } catch (err) {
+    respond.error(err instanceof Error ? err.message : String(err));
+  } finally {
+    respond.done();
+  }
+}
+
+/**
+ * Resolve transcript for a video — returns either the segments (and null
+ * fallback) or null segments with a fallback payload, never throws.
+ */
+async function loadTranscript(
+  videoId: string,
+): Promise<{
+  segments: TranscriptSegment[] | null;
+  fallback: NoTranscriptPayload | undefined;
+  error?: string;
+}> {
+  try {
+    const segments = await fetchTranscript(videoId);
+    return { segments, fallback: undefined };
+  } catch (err) {
+    if (err instanceof NoTranscriptError) {
+      return { segments: null, fallback: err.payload };
+    }
+    return {
+      segments: null,
+      fallback: undefined,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Port registry — keyed by tab ID so we can fan out to the correct port
@@ -66,31 +131,105 @@ function makeResponder(port: chrome.runtime.Port, requestId: string): StreamResp
 // Handler stubs — Phase 2 (llm-client) replaces these
 // ---------------------------------------------------------------------------
 
-function handleAskQuestion(
+async function handleAskQuestion(
   message: AskQuestionMessage,
   respond: StreamResponder,
-): void {
-  console.log('[Prism background] handleAskQuestion stub:', message);
-  respond.error('not implemented yet');
-  respond.done();
+): Promise<void> {
+  try {
+    const { videoId, question, spoilerSafe, playheadSec, frameDataUrl } =
+      message;
+    const { segments, fallback, error } = await loadTranscript(videoId);
+
+    if (error) {
+      respond.error(`transcript fetch failed: ${error}`);
+      respond.done();
+      return;
+    }
+
+    let transcriptText: string | null = null;
+    if (segments) {
+      const slice = spoilerSafe
+        ? getTranscriptUpTo(segments, playheadSec)
+        : segments;
+      transcriptText = formatForPrompt(slice);
+    }
+
+    const prompt = buildAnswerPrompt({
+      transcriptText,
+      question,
+      spoilerSafe,
+      hasImage: Boolean(frameDataUrl),
+      fallback,
+    });
+
+    await streamToResponder(
+      llm.ask({
+        videoId,
+        transcriptText,
+        prompt,
+        imagePart: frameDataUrl ? { dataUrl: frameDataUrl } : undefined,
+        fallback,
+      }),
+      respond,
+    );
+  } catch (err) {
+    respond.error(err instanceof Error ? err.message : String(err));
+    respond.done();
+  }
 }
 
-function handleGetSuggestedQuestions(
+async function handleGetSuggestedQuestions(
   message: GetSuggestedQuestionsMessage,
   respond: StreamResponder,
-): void {
-  console.log('[Prism background] handleGetSuggestedQuestions stub:', message);
-  respond.error('not implemented yet');
-  respond.done();
+): Promise<void> {
+  try {
+    const { videoId } = message;
+    const { segments, fallback, error } = await loadTranscript(videoId);
+
+    if (error) {
+      respond.error(`transcript fetch failed: ${error}`);
+      respond.done();
+      return;
+    }
+
+    const transcriptText = segments ? formatForPrompt(segments) : null;
+    const prompt = buildSuggestedQuestionsPrompt({ transcriptText, fallback });
+
+    await streamToResponder(
+      llm.ask({ videoId, transcriptText, prompt, fallback }),
+      respond,
+    );
+  } catch (err) {
+    respond.error(err instanceof Error ? err.message : String(err));
+    respond.done();
+  }
 }
 
-function handleGenerateQuiz(
+async function handleGenerateQuiz(
   message: GenerateQuizMessage,
   respond: StreamResponder,
-): void {
-  console.log('[Prism background] handleGenerateQuiz stub:', message);
-  respond.error('not implemented yet');
-  respond.done();
+): Promise<void> {
+  try {
+    const { videoId } = message;
+    const { segments, fallback, error } = await loadTranscript(videoId);
+
+    if (error) {
+      respond.error(`transcript fetch failed: ${error}`);
+      respond.done();
+      return;
+    }
+
+    const transcriptText = segments ? formatForPrompt(segments) : null;
+    const prompt = buildQuizPrompt({ transcriptText, fallback });
+
+    await streamToResponder(
+      llm.ask({ videoId, transcriptText, prompt, fallback }),
+      respond,
+    );
+  } catch (err) {
+    respond.error(err instanceof Error ? err.message : String(err));
+    respond.done();
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,8 @@
+/*
+ * Tailwind v4 is imported here. Vite + @crxjs will bundle this CSS into a
+ * string that the content script injects into the Shadow DOM's <style> tag,
+ * so Tailwind styles are scoped to our host element rather than leaking into
+ * YouTube's page styles. See content/index.ts for how the CSS string is
+ * imported and injected via adoptedStyleSheets / a <style> element.
+ */
+@import "tailwindcss";

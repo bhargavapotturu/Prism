@@ -21,7 +21,7 @@ export default defineManifest({
   content_scripts: [
     {
       matches: ['*://*.youtube.com/watch*'],
-      js: ['src/content/index.ts'],
+      js: ['src/content/index.tsx'],
       run_at: 'document_idle',
     },
   ],
