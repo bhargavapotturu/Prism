@@ -1,0 +1,13 @@
+{
+  "captions": {
+    "playerCaptionsTracklistRenderer": {
+      "captionTracks": []
+    }
+  },
+  "videoDetails": {
+    "videoId": "abc123",
+    "title": "A video with no captions",
+    "channelTitle": "SomeChannel",
+    "shortDescription": "This video has no subtitles."
+  }
+}

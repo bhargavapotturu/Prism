@@ -1,0 +1,34 @@
+{
+  "events": [
+    {
+      "tStartMs": 0,
+      "dDurationMs": 3000,
+      "segs": [{ "utf8": "Never gonna give you up" }]
+    },
+    {
+      "tStartMs": 3000,
+      "dDurationMs": 3000,
+      "segs": [{ "utf8": "Never gonna let you down" }]
+    },
+    {
+      "tStartMs": 83000,
+      "dDurationMs": 4000,
+      "segs": [{ "utf8": "Never gonna run around" }, { "utf8": " and desert you" }]
+    },
+    {
+      "tStartMs": 3600000,
+      "dDurationMs": 2000,
+      "segs": [{ "utf8": "One hour mark segment" }]
+    },
+    {
+      "tStartMs": 123000,
+      "dDurationMs": 1500,
+      "segs": [{ "utf8": "We know the game &amp; we&#39;re gonna play it" }]
+    },
+    {
+      "tStartMs": 605000,
+      "dDurationMs": 2000,
+      "segs": [{ "utf8": "Ten minutes and five seconds in" }]
+    }
+  ]
+}

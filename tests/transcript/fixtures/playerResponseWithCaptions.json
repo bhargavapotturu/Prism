@@ -1,0 +1,20 @@
+{
+  "captions": {
+    "playerCaptionsTracklistRenderer": {
+      "captionTracks": [
+        {
+          "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=en&fmt=vtt",
+          "name": { "simpleText": "English" },
+          "languageCode": "en",
+          "kind": "asr"
+        }
+      ]
+    }
+  },
+  "videoDetails": {
+    "videoId": "dQw4w9WgXcQ",
+    "title": "Rick Astley - Never Gonna Give You Up (Official Music Video)",
+    "channelTitle": "Rick Astley",
+    "shortDescription": "The official video for Rick Astley's Never Gonna Give You Up."
+  }
+}
