@@ -15,7 +15,7 @@ Ask questions about any YouTube video and get instant answers with timestamps. P
 
 1. **Clone or download** this repository:
    ```bash
-   git clone https://github.com/yourusername/prism.git
+   git clone https://github.com/bhargavapotturu/prism.git
    cd prism
    ```
 
